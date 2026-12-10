@@ -2,9 +2,10 @@
 package com.employeehub.backend.service;
 
 import com.employeehub.backend.entity.Employee;
+import com.employeehub.backend.exception.DuplicateResourceException;
+import com.employeehub.backend.exception.ResourceNotFoundException;
 import com.employeehub.backend.repository.EmployeeRepository;
-import com.employeehub.exception.ResourceNotFoundException;
-
+import com.employeehub.backend.exception.DuplicateResourceException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -32,8 +33,13 @@ public class EmployeeService {
 
     // Create employee
     public Employee createEmployee(Employee employee) {
-        return employeeRepository.save(employee);
+
+    if (employeeRepository.existsByEmail(employee.getEmail())) {
+        throw new DuplicateResourceException("Email already exists");
     }
+
+    return employeeRepository.save(employee);
+}
 
     // Update employee
     public Employee updateEmployee(Long id, Employee employeeDetails) {

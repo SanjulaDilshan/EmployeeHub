@@ -1,12 +1,11 @@
-
 package com.employeehub.backend.controller;
 
 import com.employeehub.backend.dto.ApiResponse;
 import com.employeehub.backend.entity.Employee;
+import com.employeehub.backend.exception.ResourceNotFoundException;
 import com.employeehub.backend.service.EmployeeService;
 
 import jakarta.validation.Valid;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -41,21 +40,23 @@ public class EmployeeController {
     // Get employee by ID
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<Employee>> getEmployeeById(
-            @PathVariable Long id) {
+        @PathVariable Long id) {
 
         Employee employee = employeeService.getEmployeeById(id)
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                "Employee not found with ID: " + id
-                        )
-                );
+            .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                            "Employee not found with ID: " + id
+                    )
+            );
 
-        return ResponseEntity.ok(
-                new ApiResponse<>(true,
-                        "Employee retrieved successfully",
-                        employee)
-        );
-    }
+    return ResponseEntity.ok(
+            new ApiResponse<>(
+                    true,
+                    "Employee retrieved successfully",
+                    employee
+            )
+    );
+}
 
     // Create employee
     @PostMapping

@@ -1,5 +1,4 @@
-
-package com.employeehub.exception;
+package com.employeehub.backend.exception;
 
 public class ResourceNotFoundException extends RuntimeException {
 

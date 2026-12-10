@@ -1,7 +1,6 @@
-
-package com.employeehub.exception;
-
+package com.employeehub.backend.exception;
 import com.employeehub.backend.dto.ApiResponse;
+import com.employeehub.backend.exception.ResourceNotFoundException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,8 +14,16 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+        @ExceptionHandler(DuplicateResourceException.class)
+        public ResponseEntity<ApiResponse<Void>> handleDuplicateResource(
+                DuplicateResourceException ex) {
 
-    // Handle validation errors
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(
+            new ApiResponse<>(false, ex.getMessage(), null)
+    );
+}
+
+// Handle validation errors
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Map<String, String>>>
     handleValidationErrors(MethodArgumentNotValidException ex) {
@@ -39,16 +46,16 @@ public class GlobalExceptionHandler {
     // Handle employee not found
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(
-            ResourceNotFoundException ex) {
+        ResourceNotFoundException ex) {
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                new ApiResponse<>(
-                        false,
-                        ex.getMessage(),
-                        null
-                )
-        );
-    }
+            new ApiResponse<>(
+                    false,
+                    ex.getMessage(),
+                    null
+            )
+    );
+}
 
     // Handle unexpected errors
     @ExceptionHandler(Exception.class)
