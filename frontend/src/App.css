@@ -1,39 +1,790 @@
 
-.app {
-    padding: 30px;
-    font-family: Arial, sans-serif;
+/* =========================================
+   1. GLOBAL STYLES
+========================================= */
+
+* {
+    box-sizing: border-box;
 }
 
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    background-color: #0f172a;
+    color: #e2e8f0;
+}
+
+/* Main Dashboard */
+
+.app-container,
+.app {
+    max-width: 1600px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 30px;
+    font-family: Arial, sans-serif;
+    background-color: #0f172a;
+    color: #e2e8f0;
+}
+
+/* =========================================
+   2. HEADINGS
+========================================= */
+
 h1 {
-    color: #2563eb;
+    color: #60a5fa;
+    font-size: 32px;
+    margin-bottom: 8px;
 }
 
 h2 {
-    color: #555;
-    margin-bottom: 30px;
+    color: #cbd5e1;
+    margin-bottom: 20px;
+}
+
+.app-container > p {
+    color: #94a3b8;
+    margin-bottom: 25px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   3. TOP ACTION BUTTONS
+========================================= */
+
+.top-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin: 20px 0;
+}
+
+/* Common Button Style */
+
+.action-btn {
+    min-width: 110px;
+    width: 110px;
+    height: 40px;
+    padding: 0 16px;
+    margin: 0;
+    border: none;
+    border-radius: 6px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: normal;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease;
+}
+
+/* Add Employee - Purple */
+
+button.action-btn.add-btn {
+    background-color: #7c3aed;
+}
+
+button.action-btn.add-btn:hover {
+    background-color: #6d28d9;
+}
+
+/* Close Form - Orange */
+
+button.action-btn.close-btn {
+    background-color: #ea580c;
+}
+
+button.action-btn.close-btn:hover {
+    background-color: #c2410c;
+}
+
+/* Refresh - Grey */
+
+button.action-btn.refresh-btn {
+    background-color: #64748b;
+}
+
+button.action-btn.refresh-btn:hover {
+    background-color: #475569;
+}
+
+/* =========================================
+   4. EMPLOYEE FORM CONTAINER
+========================================= */
+
+.employee-form-container {
+    width: 100%;
+    max-width: 750px;
+    margin: 25px auto;
+    padding: 30px;
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+/* Form Heading */
+
+.employee-form-container h2 {
+    margin: 0 0 25px;
+    color: #93c5fd;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+/* Form Layout */
+
+.employee-form-container form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+/* =========================================
+   5. FORM INPUT FIELDS
+========================================= */
+
+.employee-form-container input {
+    width: 100%;
+    height: 45px;
+    padding: 0 14px;
+    border: 1px solid #475569;
+    border-radius: 7px;
+    background-color: #0f172a;
+    color: #f8fafc;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.employee-form-container input::placeholder {
+    color: #94a3b8;
+}
+
+.employee-form-container input:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15);
+}
+
+/* =========================================
+   6. FORM BUTTONS
+========================================= */
+
+.employee-form-container .form-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+    align-items: center;
+}
+
+.employee-form-container .form-actions button {
+    min-width: 130px;
+    height: 42px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 7px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+/* Save / Update Button */
+
+.employee-form-container .submit-btn {
+    background-color: #2563eb;
+}
+
+.employee-form-container .submit-btn:hover {
+    background-color: #1d4ed8;
+}
+
+/* Cancel Button */
+
+.employee-form-container .cancel-btn {
+    background-color: #64748b;
+}
+
+.employee-form-container .cancel-btn:hover {
+    background-color: #475569;
+}
+
+/* =========================================
+   7. EMPLOYEE TABLE
+========================================= */
+
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    margin-top: 20px;
 }
 
 table {
     width: 100%;
+    min-width: 850px;
     border-collapse: collapse;
-    margin-top: 20px;
 }
 
-th, td {
-    border: 1px solid #ddd;
-    padding: 12px;
+th,
+td {
+    padding: 14px 12px;
     text-align: left;
+    font-size: 14px;
+    border-bottom: 1px solid #334155;
 }
+
+/* Table Header */
 
 th {
-    background-color: #2563eb;
+    background-color: #1d4ed8;
+    color: #ffffff;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Table Rows */
+
+tr:nth-child(even) {
+    background-color: #1e293b;
+}
+
+tr:nth-child(odd) {
+    background-color: #273449;
+}
+
+/* Table Data */
+
+td {
+    color: #e2e8f0;
+}
+
+/* Table Hover */
+
+tbody tr:hover {
+    background-color: #334155;
+}
+
+/* =========================================
+   8. EDIT AND DELETE BUTTONS
+========================================= */
+
+td .action-btn {
+    margin: 3px;
+}
+
+/* Edit Button - Green */
+
+button.action-btn.edit-btn {
+    background-color: #16a34a;
+}
+
+button.action-btn.edit-btn:hover {
+    background-color: #15803d;
+}
+
+/* Delete Button - Red */
+
+button.action-btn.delete-btn {
+    background-color: #dc2626;
+}
+
+button.action-btn.delete-btn:hover {
+    background-color: #b91c1c;
+}
+
+/* =========================================
+   9. ERROR MESSAGES
+========================================= */
+
+.error-message,
+.error {
+    color: #fecaca;
+    background-color: #450a0a;
+    border: 1px solid #991b1b;
+    border-radius: 6px;
+    padding: 12px 15px;
+    margin: 15px 0;
+    font-size: 14px;
+}
+
+/* =========================================
+   10. LOADING AND EMPTY MESSAGES
+========================================= */
+
+.app-container > p {
+    line-height: 1.5;
+}
+
+/* =========================================
+   11. RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 768px) {
+
+    .app-container,
+    .app {
+        padding: 18px;
+    }
+
+    h1 {
+        font-size: 26px;
+    }
+
+    .employee-form-container {
+        padding: 22px;
+    }
+
+    .employee-form-container form {
+        grid-template-columns: 1fr;
+    }
+
+    .employee-form-container .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .employee-form-container .form-actions button {
+        width: 100%;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+}
+
+/* Small Mobile Screens */
+
+@media (max-width: 480px) {
+
+    .app-container,
+    .app {
+        padding: 12px;
+    }
+
+    .top-actions {
+        flex-wrap: wrap;
+    }
+
+    .action-btn {
+        min-width: 100px;
+        width: 110px;
+    }
+
+    .employee-form-container {
+        padding: 18px;
+    }
+
+    .employee-form-container h2 {
+        font-size: 20px;
+    }
+}
+/* Add Employee Button */
+.add-btn {
+    background-color: #16a34a !important;
+    color: white !important;
+    border: 1px solid #16a34a !important;
+    padding: 12px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.add-btn:hover {
+    background-color: #15803d !important;
+}
+
+/* Close Form Button */
+.close-btn {
+    background-color: #dc2626 !important;
+    color: white !important;
+    border: 1px solid #dc2626 !important;
+    padding: 12px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.close-btn:hover {
+    background-color: #991b1b !important;
+}
+
+/* Employee Search */
+
+.search-container {
+    width: 100%;
+    max-width: 450px;
+    margin: 15px 0 20px;
+}
+
+.search-container input {
+    width: 100%;
+    height: 45px;
+    padding: 0 15px;
+    background-color: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+}
+
+.search-container input::placeholder {
+    color: #94a3b8;
+}
+
+.search-container input:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15);
+}
+
+/* Employee Sorting */
+
+.sorting-container {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 15px 0 25px;
+}
+
+.sorting-container label {
+    color: #f8fafc;
+    font-weight: 600;
+}
+
+.sorting-container select {
+    padding: 10px 14px;
+    background-color: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    outline: none;
+}
+
+.sorting-container select:focus {
+    border-color: #60a5fa;
+}
+
+.sorting-container select option {
+    background-color: #1e293b;
+    color: #f8fafc;
+}
+
+/* Pagination */
+
+.pagination-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin: 25px 0;
+}
+
+.pagination-btn {
+    padding: 10px 20px;
+    background-color: #7c3aed;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.pagination-btn:hover:not(:disabled) {
+    background-color: #6d28d9;
+}
+
+.pagination-btn:disabled {
+    background-color: #475569;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.page-info {
+    color: #f8fafc;
+    font-weight: 600;
+}
+
+/* Dashboard Statistics */
+
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin: 30px 0;
+}
+
+.stat-card {
+    padding: 5px;
+    border-radius: 20px;
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.stat-card h3 {
+    color: #cbd5e1;
+    font-size: 15px;
+    margin-bottom: 15px;
+}
+
+.stat-card h2 {
+    font-size: 28px;
+    margin: 0;
+    color: #f8fafc;
+}
+
+.total-card {
+    border-left: 5px solid #3b82f6;
+}
+
+.department-card {
+    border-left: 5px solid #a855f7;
+}
+
+.average-card {
+    border-left: 5px solid #10b981;
+}
+
+.highest-card {
+    border-left: 5px solid #f59e0b;
+}
+
+/* Responsive Statistics */
+
+@media (max-width: 900px) {
+    .dashboard-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .dashboard-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =================================
+   FORM FIELD STYLING
+================================= */
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+.form-field input {
+    width: 100%;
+    padding: 12px 15px;
+    background-color: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: 0.3s ease;
+    box-sizing: border-box;
+}
+
+.form-field input::placeholder {
+    color: #94a3b8;
+}
+
+.form-field input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+/* =================================
+   VALIDATION ERROR MESSAGES
+================================= */
+
+.field-error {
+    display: block;
+    color: #f87171;
+    font-size: 12px;
+    margin-top: 6px;
+    margin-left: 3px;
+    font-weight: 500;
+}
+
+/* =================================
+   INVALID INPUT FIELD
+================================= */
+
+.form-field input:has(+ .field-error) {
+    border-color: #ef4444;
+}
+
+.form-field input:has(+ .field-error):focus {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+/* =================================
+   RESPONSIVE FORM FIELDS
+================================= */
+
+@media (max-width: 480px) {
+    .form-field {
+        margin-bottom: 12px;
+    }
+
+    .form-field input {
+        padding: 11px 12px;
+        font-size: 13px;
+    }
+
+    .field-error {
+        font-size: 11px;
+    }
+}
+
+/* View Employee Button */
+
+.view-btn {
+    background-color: #0891b2;
     color: white;
 }
 
-tr:nth-child(even) {
-    background-color: #f2f2f2;
+.view-btn:hover {
+    background-color: #0e7490;
 }
 
-.error {
-    color: red;
+/* Modal Background */
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.75);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+/* Modal Box */
+
+.details-modal {
+    width: 100%;
+    max-width: 500px;
+    background-color: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 14px;
+    padding: 25px;
+    color: #f8fafc;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* Modal Header */
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #475569;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+}
+
+.modal-header h2 {
+    margin: 0;
+    color: #60a5fa;
+}
+
+.modal-close-btn {
+    background: none;
+    border: none;
+    color: #f87171;
+    font-size: 30px;
+    cursor: pointer;
+}
+
+/* Employee Details */
+
+.employee-details {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #334155;
+}
+
+.detail-item span {
+    color: #94a3b8;
+}
+
+.detail-item strong {
+    color: #f8fafc;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+/* Close Button */
+
+.modal-done-btn {
+    width: 100%;
+    margin-top: 25px;
+    padding: 12px;
+    background-color: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.modal-done-btn:hover {
+    background-color: #1d4ed8;
+}
+
+/* Responsive Modal */
+
+@media (max-width: 480px) {
+    .details-modal {
+        padding: 18px;
+    }
+
+    .detail-item {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .detail-item strong {
+        text-align: left;
+    }
 }
