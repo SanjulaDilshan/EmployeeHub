@@ -1,21 +1,23 @@
 package com.employeehub.backend.controller;
 
 import com.employeehub.backend.dto.ApiResponse;
-import com.employeehub.backend.entity.Employee;
-import com.employeehub.backend.exception.ResourceNotFoundException;
+import com.employeehub.backend.dto.EmployeeRequest;
+import com.employeehub.backend.dto.EmployeeResponse;
+import com.employeehub.backend.enums.EmployeeStatus;
 import com.employeehub.backend.service.EmployeeService;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/employees")
-@CrossOrigin(origins = "http://localhost:5173")
 public class EmployeeController {
 
     private final EmployeeService employeeService;
@@ -24,81 +26,124 @@ public class EmployeeController {
         this.employeeService = employeeService;
     }
 
-    // Get all employees
     @GetMapping
-    public ResponseEntity<ApiResponse<List<Employee>>> getAllEmployees() {
+    public ResponseEntity<ApiResponse<List<EmployeeResponse>>> getAllEmployees(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) String department,
+            @RequestParam(required = false) EmployeeStatus status,
+            Authentication authentication) {
 
-        List<Employee> employees = employeeService.getAllEmployees();
+        boolean isEmployeeOnly = isEmployeeOnly(authentication);
+        List<EmployeeResponse> employees = employeeService.getAllEmployees(
+                search,
+                departmentId,
+                department,
+                status,
+                isEmployeeOnly,
+                authentication.getName()
+        );
 
         return ResponseEntity.ok(
-                new ApiResponse<>(true,
-                        "Employees retrieved successfully",
-                        employees)
+                new ApiResponse<>(true, "Employees retrieved successfully", employees)
         );
     }
 
-    // Get employee by ID
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<EmployeeResponse>> getMyProfile(Authentication authentication) {
+        EmployeeResponse profile = employeeService.getMyProfile(authentication.getName());
+        return ResponseEntity.ok(
+                new ApiResponse<>(true, "Employee profile retrieved successfully", profile)
+        );
+    }
+
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<Employee>> getEmployeeById(
-        @PathVariable Long id) {
+    public ResponseEntity<ApiResponse<EmployeeResponse>> getEmployeeById(
+            @PathVariable Long id,
+            Authentication authentication) {
 
-        Employee employee = employeeService.getEmployeeById(id)
-            .orElseThrow(() ->
-                    new ResourceNotFoundException(
-                            "Employee not found with ID: " + id
-                    )
-            );
+        boolean isEmployeeOnly = isEmployeeOnly(authentication);
+        EmployeeResponse employee = employeeService.getEmployeeById(
+                id,
+                isEmployeeOnly,
+                authentication.getName()
+        );
 
-    return ResponseEntity.ok(
-            new ApiResponse<>(
-                    true,
-                    "Employee retrieved successfully",
-                    employee
-            )
-    );
-}
+        return ResponseEntity.ok(
+                new ApiResponse<>(true, "Employee retrieved successfully", employee)
+        );
+    }
 
-    // Create employee
     @PostMapping
-    public ResponseEntity<ApiResponse<Employee>> createEmployee(
-            @Valid @RequestBody Employee employee) {
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    public ResponseEntity<ApiResponse<EmployeeResponse>> createEmployee(
+            @Valid @RequestBody EmployeeRequest request) {
 
-        Employee savedEmployee = employeeService.createEmployee(employee);
+        EmployeeResponse savedEmployee = employeeService.createEmployee(request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                new ApiResponse<>(true,
-                        "Employee created successfully",
-                        savedEmployee)
+                new ApiResponse<>(true, "Employee created successfully", savedEmployee)
         );
     }
 
-    // Update employee
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<Employee>> updateEmployee(
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    public ResponseEntity<ApiResponse<EmployeeResponse>> updateEmployee(
             @PathVariable Long id,
-            @Valid @RequestBody Employee employee) {
+            @Valid @RequestBody EmployeeRequest request) {
 
-        Employee updatedEmployee =
-                employeeService.updateEmployee(id, employee);
+        EmployeeResponse updatedEmployee = employeeService.updateEmployee(id, request);
 
         return ResponseEntity.ok(
-                new ApiResponse<>(true,
-                        "Employee updated successfully",
-                        updatedEmployee)
+                new ApiResponse<>(true, "Employee updated successfully", updatedEmployee)
         );
     }
 
-    // Delete employee
-    @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> deleteEmployee(
-            @PathVariable Long id) {
-
-        employeeService.deleteEmployee(id);
-
+    @PatchMapping("/{id}/deactivate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    public ResponseEntity<ApiResponse<EmployeeResponse>> deactivateEmployee(@PathVariable Long id) {
+        EmployeeResponse updated = employeeService.updateEmployeeStatus(id, EmployeeStatus.INACTIVE);
         return ResponseEntity.ok(
-                new ApiResponse<>(true,
-                        "Employee deleted successfully",
-                        null)
+                new ApiResponse<>(true, "Employee deactivated successfully", updated)
         );
+    }
+
+    @PatchMapping("/{id}/activate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    public ResponseEntity<ApiResponse<EmployeeResponse>> activateEmployee(@PathVariable Long id) {
+        EmployeeResponse updated = employeeService.updateEmployeeStatus(id, EmployeeStatus.ACTIVE);
+        return ResponseEntity.ok(
+                new ApiResponse<>(true, "Employee activated successfully", updated)
+        );
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    public ResponseEntity<ApiResponse<EmployeeResponse>> updateEmployeeStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, EmployeeStatus> body) {
+
+        EmployeeStatus status = body.get("status");
+        if (status == null) {
+            throw new IllegalArgumentException("Status is required");
+        }
+        EmployeeResponse updated = employeeService.updateEmployeeStatus(id, status);
+        return ResponseEntity.ok(
+                new ApiResponse<>(true, "Employee status updated successfully", updated)
+        );
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    public ResponseEntity<ApiResponse<Void>> deleteEmployee(@PathVariable Long id) {
+        employeeService.deleteEmployee(id);
+        return ResponseEntity.ok(
+                new ApiResponse<>(true, "Employee deleted successfully", null)
+        );
+    }
+
+    private boolean isEmployeeOnly(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .noneMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_HR"));
     }
 }

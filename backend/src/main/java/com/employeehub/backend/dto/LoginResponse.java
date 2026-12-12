@@ -2,6 +2,8 @@ package com.employeehub.backend.dto;
 
 public class LoginResponse {
 
+    private Long userId;
+    private Long employeeId;
     private String token;
     private String email;
     private String fullName;
@@ -20,6 +22,38 @@ public class LoginResponse {
         this.email = email;
         this.fullName = fullName;
         this.role = role;
+    }
+
+    public LoginResponse(
+            Long userId,
+            Long employeeId,
+            String token,
+            String email,
+            String fullName,
+            String role) {
+
+        this.userId = userId;
+        this.employeeId = employeeId;
+        this.token = token;
+        this.email = email;
+        this.fullName = fullName;
+        this.role = role;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
+    }
+
+    public Long getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(Long employeeId) {
+        this.employeeId = employeeId;
     }
 
     public String getToken() {

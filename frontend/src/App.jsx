@@ -1,625 +1,255 @@
-
 import { useEffect, useState } from "react";
-import API from "./api/employeeApi";
-import "./App.css";
 import toast from "react-hot-toast";
+import {
+    authApi,
+    extractErrorMessage,
+    setUnauthorizedHandler,
+    storage
+} from "./api/employeeApi";
+import AuthPage from "./components/AuthPage";
+import DashboardView from "./components/DashboardView";
+import EmployeesView from "./components/EmployeesView";
+import DepartmentsView from "./components/DepartmentsView";
+import AttendanceView from "./components/AttendanceView";
+import LeavesView from "./components/LeavesView";
+import SalariesView from "./components/SalariesView";
+import AdminUsersView from "./components/AdminUsersView";
+import "./App.css";
+
 function App() {
-    const [employees, setEmployees] = useState([]);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [sortBy, setSortBy] = useState("id");
-    const [sortOrder, setSortOrder] = useState("asc");
-    const [currentPage, setCurrentPage] = useState(1);
-    const [employeesPerPage, setEmployeesPerPage] = useState(5);
-    const totalEmployees = employees.length;
-    const [selectedEmployee, setSelectedEmployee] = useState(null);
-    const [showDetails, setShowDetails] = useState(false);
+    const [user, setUser] = useState(() => storage.getUser());
+    const [activeTab, setActiveTab] = useState("dashboard");
+    const [verifyingSession, setVerifyingSession] = useState(() => Boolean(storage.getToken()));
 
-    const totalDepartments = new Set(
-        employees.map((employee) => employee.department?.trim())
-            .filter(Boolean)
-    ).size;
+    const [showPasswordModal, setShowPasswordModal] = useState(false);
+    const [passwordForm, setPasswordForm] = useState({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: ""
+    });
 
-    const averageSalary = employees.length > 0
-        ? employees.reduce((total, employee) => total + Number(employee.salary || 0), 0) / employees.length
-        : 0;
-
-    const highestSalary = employees.length > 0
-        ? Math.max(...employees.map((employee) => Number(employee.salary || 0)))
-        : 0;
-
-
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [validationErrors, setValidationErrors] = useState({});
-
-    const [showForm, setShowForm] = useState(false);
-    const [editingId, setEditingId] = useState(null);
-
-    const initialFormData = {
-        firstName: "",
-        lastName: "",
-        email: "",
-        department: "",
-        position: "",
-        salary: ""
-    };
-    const handleViewDetails = (employee) => {
-        setSelectedEmployee(employee);
-        setShowDetails(true);
-    };
-
-    const [formData, setFormData] = useState(initialFormData);
-
-    // Get all employees
-    const fetchEmployees = async () => {
-        try {
-            setLoading(true);
-            setError("");
-
-            const response = await API.get("/employees");
-            setEmployees(response.data.data || []);
-        } catch (err) {
-            setError(
-                err.response?.data?.message ||
-                "Failed to load employees. Please check the backend server."
-            );
-        } finally {
-            setLoading(false);
-        }
+    const handleForceLogout = () => {
+        storage.clearSession();
+        setUser(null);
+        setActiveTab("dashboard");
     };
 
     useEffect(() => {
-        fetchEmployees();
-    }, []);
-        const filteredEmployees = employees.filter((employee) => {
-    const search = searchTerm.toLowerCase();
-
-    return (
-        employee.firstName?.toLowerCase().includes(search) ||
-        employee.lastName?.toLowerCase().includes(search) ||
-        employee.email?.toLowerCase().includes(search) ||
-        employee.department?.toLowerCase().includes(search) ||
-        employee.position?.toLowerCase().includes(search)
-    );
-});
-
-    const sortedEmployees = [...filteredEmployees].sort((a, b) => {
-        let valueA = a[sortBy];
-        let valueB = b[sortBy];
-
-        if (sortBy === "id" || sortBy === "salary") {
-            valueA = Number(valueA);
-            valueB = Number(valueB);
-        } else {
-            valueA = String(valueA || "").toLowerCase();
-            valueB = String(valueB || "").toLowerCase();
-        }
-
-        if (valueA < valueB) return sortOrder === "asc" ? -1 : 1;
-        if (valueA > valueB) return sortOrder === "asc" ? 1 : -1;
-
-        return 0;
-    });
-            const totalPages = Math.ceil(
-            sortedEmployees.length / employeesPerPage
-            );
-
-            const indexOfLastEmployee = currentPage * employeesPerPage;
-            const indexOfFirstEmployee = indexOfLastEmployee - employeesPerPage;
-
-            const currentEmployees = sortedEmployees.slice(
-                indexOfFirstEmployee,
-                indexOfLastEmployee
-            );
-
-        // Handle form input changes
-        const handleChange = (e) => {
-        const { name, value } = e.target;
-
-        setFormData({
-            ...formData,
-            [name]: value
-        });
-
-        setValidationErrors({
-            ...validationErrors,
-            [name]: ""
-        });
-    };
-        const validateForm = () => {
-        const errors = {};
-
-        if (!formData.firstName.trim()) {
-            errors.firstName = "First name is required";
-        }
-
-        if (!formData.lastName.trim()) {
-            errors.lastName = "Last name is required";
-        }
-
-        if (!formData.email.trim()) {
-            errors.email = "Email is required";
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-            errors.email = "Please enter a valid email address";
-        }
-
-        if (!formData.department.trim()) {
-            errors.department = "Department is required";
-        }
-
-        if (!formData.position.trim()) {
-            errors.position = "Position is required";
-        }
-
-        if (formData.salary === "" || Number(formData.salary) <= 0) {
-            errors.salary = "Salary must be greater than zero";
-        }
-
-        return errors;
-    };
-
-    // Add or update employee
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        const errors = validateForm();
-
-        setValidationErrors(errors);
-
-        if (Object.keys(errors).length > 0) {
+        setUnauthorizedHandler(handleForceLogout);
+        const token = storage.getToken();
+        if (!token) {
+            setVerifyingSession(false);
             return;
         }
+        authApi
+            .me()
+            .then((res) => {
+                const me = res.data.data;
+                const updatedUser = {
+                    userId: me.id,
+                    employeeId: me.employeeId,
+                    email: me.email,
+                    fullName: me.fullName,
+                    role: me.role
+                };
+                storage.setSession(token, updatedUser);
+                setUser(updatedUser);
+            })
+            .catch(() => {
+                handleForceLogout();
+            })
+            .finally(() => {
+                setVerifyingSession(false);
+            });
+    }, []);
 
-        try {
-            setError("");
-
-            const employeeData = {
-                ...formData,
-                salary: Number(formData.salary)
-            };
-
-            if (editingId !== null) {
-                await API.put(`/employees/${editingId}`, employeeData);
-                toast.success("Employee updated successfully!");
-            } else {
-                await API.post("/employees", employeeData);
-                toast.success("Employee added successfully!");
-            }
-
-            setFormData(initialFormData);
-            setEditingId(null);
-            setShowForm(false);
-
-            await fetchEmployees();
-        } catch (err) {
-            const responseData = err.response?.data;
-            let message = responseData?.message || "Operation failed.";
-
-            if (responseData?.data && typeof responseData.data === "object") {
-                const validationMessages = Object.values(responseData.data);
-                message += "\n" + validationMessages.join("\n");
-            }
-
-            setError(message);
-            toast.error(message);
-        }
-            };
-
-    // Fill the form when editing
-    const handleEdit = (employee) => {
-        setFormData({
-            firstName: employee.firstName || "",
-            lastName: employee.lastName || "",
-            email: employee.email || "",
-            department: employee.department || "",
-            position: employee.position || "",
-            salary: employee.salary ?? ""
-        });
-
-        setEditingId(employee.id);
-        setShowForm(true);
-        setError("");
+    const handleLoginSuccess = (loginData) => {
+        const userInfo = {
+            userId: loginData.userId,
+            employeeId: loginData.employeeId,
+            email: loginData.email,
+            fullName: loginData.fullName,
+            role: loginData.role
+        };
+        storage.setSession(loginData.token, userInfo);
+        setUser(userInfo);
+        setActiveTab("dashboard");
     };
 
-    // Delete employee
-    const handleDelete = async (id) => {
-        const confirmed = window.confirm(
-            "Are you sure you want to delete this employee?"
+    const handleLogout = async () => {
+        try {
+            await authApi.logout();
+        } catch {
+            // Even if token already expired, proceed with local logout
+        } finally {
+            handleForceLogout();
+            toast.success("Logged out successfully.");
+        }
+    };
+
+    const handleChangePassword = async (e) => {
+        e.preventDefault();
+        if (!passwordForm.currentPassword || passwordForm.newPassword.length < 8) {
+            toast.error("Enter current password and a new password (min 8 characters).");
+            return;
+        }
+        if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+            toast.error("New passwords do not match.");
+            return;
+        }
+        try {
+            await authApi.changePassword({
+                currentPassword: passwordForm.currentPassword,
+                newPassword: passwordForm.newPassword
+            });
+            toast.success("Password updated successfully!");
+            setShowPasswordModal(false);
+            setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+        } catch (err) {
+            toast.error(extractErrorMessage(err, "Failed to update password."));
+        }
+    };
+
+    if (verifyingSession) {
+        return (
+            <div className="auth-wrapper">
+                <div className="panel">Verifying session...</div>
+            </div>
         );
+    }
 
-        if (!confirmed) return;
+    if (!user) {
+        return <AuthPage onLoginSuccess={handleLoginSuccess} />;
+    }
 
-        try {
-            setError("");
-
-            await API.delete(`/employees/${id}`);
-
-            toast.success("Employee deleted successfully!");
-
-            await fetchEmployees();
-        } catch (err) {
-            const message =
-                err.response?.data?.message ||
-                "Failed to delete employee.";
-
-            setError(message);
-            toast.error(message);
-        }
-    };
-
-    // Cancel form
-    const handleCancel = () => {
-        setFormData(initialFormData);
-        setEditingId(null);
-        setShowForm(false);
-        setError("");
-    };
+    const navItems = [
+        { id: "dashboard", label: "Dashboard & Reports", roles: ["ADMIN", "HR", "EMPLOYEE"] },
+        { id: "employees", label: "Employees", roles: ["ADMIN", "HR", "EMPLOYEE"] },
+        { id: "departments", label: "Departments", roles: ["ADMIN", "HR", "EMPLOYEE"] },
+        { id: "attendance", label: "Attendance", roles: ["ADMIN", "HR", "EMPLOYEE"] },
+        { id: "leaves", label: "Leaves", roles: ["ADMIN", "HR", "EMPLOYEE"] },
+        { id: "salaries", label: "Salaries & Payroll", roles: ["ADMIN", "HR", "EMPLOYEE"] },
+        { id: "admin", label: "User Access (Admin)", roles: ["ADMIN"] }
+    ].filter((item) => item.roles.includes(user.role));
 
     return (
-        <div className="app-container">
-            <h1>EmployeeHub</h1>
-            <p>Employee Management System</p>
-            <div className="dashboard-stats">
-
-    <div className="stat-card total-card">
-        <h3>Total Employees</h3>
-        <h2>{totalEmployees}</h2>
-    </div>
-
-        <div className="stat-card department-card">
-            <h3>Departments</h3>
-            <h2>{totalDepartments}</h2>
-        </div>
-
-        <div className="stat-card average-card">
-            <h3>Average Salary</h3>
-            <h2>{averageSalary.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            })}</h2>
-        </div>
-
-        <div className="stat-card highest-card">
-            <h3>Highest Salary</h3>
-            <h2>{highestSalary.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            })}</h2>
-        </div>
-
-    </div>
-
-            {error && (
-                <div className="error-message">
-                    {error}
+        <div className="shell">
+            <aside className="sidebar">
+                <div className="sidebar-brand">
+                    <div className="brand-badge">EH</div>
+                    <div>
+                        <h1>EmployeeHub</h1>
+                        <span className="muted-text">HR & Workforce Suite</span>
+                    </div>
                 </div>
-            )}
 
-            <div className="top-actions">
-                <button
-                    className={`action-btn ${showForm ? "close-btn" : "add-btn"}`}
-                    onClick={() => setShowForm(!showForm)}
-                >
-                    {showForm ? "Close Form" : "+ Add Employee"}
-                </button>
+                <nav className="sidebar-nav">
+                    {navItems.map((item) => (
+                        <button
+                            key={item.id}
+                            className={`nav-item ${activeTab === item.id ? "active" : ""}`}
+                            onClick={() => setActiveTab(item.id)}
+                        >
+                            {item.label}
+                        </button>
+                    ))}
+                </nav>
 
-                <button
-                    className="action-btn refresh-btn"
-                    onClick={fetchEmployees}
-                >
-                    Refresh
-                </button>
-            </div>
-
-            {showForm && (
-                <div className="employee-form-container">
-                    <h2>
-                        {editingId !== null
-                            ? "Edit Employee"
-                            : "Add New Employee"}
-                    </h2>
-
-                    <form onSubmit={handleSubmit}>
-                        <div className="form-field">
-                        <input
-                            type="text"
-                            name="firstName"
-                            placeholder="First Name"
-                            value={formData.firstName}
-                            onChange={handleChange}
-                        />
-                        {validationErrors.firstName && (
-                            <small className="field-error">
-                                {validationErrors.firstName}
-                            </small>
-                        )}
+                <div className="sidebar-footer">
+                    <div className="user-card">
+                        <strong>{user.fullName}</strong>
+                        <span className="muted-text">{user.email}</span>
+                        <span className="badge badge-info" style={{ marginTop: 6 }}>
+                            {user.role}
+                        </span>
                     </div>
-
-                        <div className="form-field">
-                        <input
-                            type="text"
-                            name="lastName"
-                            placeholder="Last Name"
-                            value={formData.lastName}
-                            onChange={handleChange}
-                        />
-                        {validationErrors.lastName && (
-                            <small className="field-error">
-                                {validationErrors.lastName}
-                            </small>
-                        )}
+                    <div className="sidebar-actions">
+                        <button
+                            className="btn btn-sm btn-secondary"
+                            onClick={() => setShowPasswordModal(true)}
+                        >
+                            Password
+                        </button>
+                        <button className="btn btn-sm btn-danger" onClick={handleLogout}>
+                            Logout
+                        </button>
                     </div>
+                </div>
+            </aside>
 
-                        <div className="form-field">
-                        <input
-                            type="email"
-                            name="email"
-                            placeholder="Email"
-                            value={formData.email}
-                            onChange={handleChange}
-                        />
-                        {validationErrors.email && (
-                            <small className="field-error">
-                                {validationErrors.email}
-                            </small>
-                        )}
-                    </div>
+            <main className="main-content">
+                {activeTab === "dashboard" && (
+                    <DashboardView user={user} onNavigate={setActiveTab} />
+                )}
+                {activeTab === "employees" && <EmployeesView user={user} />}
+                {activeTab === "departments" && <DepartmentsView user={user} />}
+                {activeTab === "attendance" && <AttendanceView user={user} />}
+                {activeTab === "leaves" && <LeavesView user={user} />}
+                {activeTab === "salaries" && <SalariesView user={user} />}
+                {activeTab === "admin" && user.role === "ADMIN" && <AdminUsersView />}
+            </main>
 
-                        <div className="form-field">
-                        <input
-                            type="text"
-                            name="department"
-                            placeholder="Department"
-                            value={formData.department}
-                            onChange={handleChange}
-                        />
-                        {validationErrors.department && (
-                            <small className="field-error">
-                                {validationErrors.department}
-                            </small>
-                        )}
-                    </div>
-                        <div className="form-field">
-                        <input
-                            type="text"
-                            name="position"
-                            placeholder="Position"
-                            value={formData.position}
-                            onChange={handleChange}
-                        />
-                        {validationErrors.position && (
-                            <small className="field-error">
-                                {validationErrors.position}
-                            </small>
-                        )}
-                    </div>
-
-                        <div className="form-field">
-                        <input
-                            type="number"
-                            name="salary"
-                            placeholder="Salary"
-                            value={formData.salary}
-                            onChange={handleChange}
-                            min="0.01"
-                            step="0.01"
-                        />
-                        {validationErrors.salary && (
-                            <small className="field-error">
-                                {validationErrors.salary}
-                            </small>
-                        )}
-                    </div>
-
-                        <div className="form-actions">
-                            <button type="submit" className="submit-btn">
-                                {editingId !== null
-                                    ? "Update Employee"
-                                    : "Save Employee"}
-                            </button>
-
+            {showPasswordModal && (
+                <div className="modal-overlay" onClick={() => setShowPasswordModal(false)}>
+                    <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3>Change Password</h3>
                             <button
-                                type="button"
-                                className="cancel-btn"
-                                onClick={handleCancel}
+                                className="modal-close"
+                                onClick={() => setShowPasswordModal(false)}
                             >
-                                Cancel
+                                ×
                             </button>
                         </div>
-                    </form>
-                </div>
-            )}
 
-            <h2>Employee List</h2>
+                        <form onSubmit={handleChangePassword} className="auth-form">
+                            <div className="field-group">
+                                <label>Current Password</label>
+                                <input
+                                    type="password"
+                                    value={passwordForm.currentPassword}
+                                    onChange={(e) =>
+                                        setPasswordForm({ ...passwordForm, currentPassword: e.target.value })
+                                    }
+                                />
+                            </div>
+                            <div className="field-group">
+                                <label>New Password (min 8 chars)</label>
+                                <input
+                                    type="password"
+                                    value={passwordForm.newPassword}
+                                    onChange={(e) =>
+                                        setPasswordForm({ ...passwordForm, newPassword: e.target.value })
+                                    }
+                                />
+                            </div>
+                            <div className="field-group">
+                                <label>Confirm New Password</label>
+                                <input
+                                    type="password"
+                                    value={passwordForm.confirmPassword}
+                                    onChange={(e) =>
+                                        setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
+                                    }
+                                />
+                            </div>
 
-            <div className="sorting-container">
-            <label>Sort By:</label>
-
-            <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-            >
-                <option value="id">ID</option>
-                <option value="firstName">First Name</option>
-                <option value="department">Department</option>
-                <option value="salary">Salary</option>
-            </select>
-
-            <select
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-            >
-                <option value="asc">Ascending ↑</option>
-                <option value="desc">Descending ↓</option>
-            </select>
-        </div>
-
-            <div className="search-container">
-                <input
-                    type="text"
-                    placeholder="Search by name, email, department or position..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-            </div>
-
-            {loading ? (
-                <p>Loading employees...</p>
-            ) : sortedEmployees.length === 0 ? (
-                <p>No employees found.</p>
-            ) : (
-                <div className="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>First Name</th>
-                                <th>Last Name</th>
-                                <th>Email</th>
-                                <th>Department</th>
-                                <th>Position</th>
-                                <th>Salary</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {currentEmployees.map((employee) => (
-                                <tr key={employee.id}>
-                                    <td>{employee.id}</td>
-                                    <td>{employee.firstName}</td>
-                                    <td>{employee.lastName}</td>
-                                    <td>{employee.email}</td>
-                                    <td>{employee.department}</td>
-                                    <td>{employee.position}</td>
-                                    <td>{employee.salary}</td>
-
-                                    <td>
-                                    <button
-                                        className="action-btn view-btn"
-                                        onClick={() => handleViewDetails(employee)}
-                                    >
-                                        View
-                                    </button>    
-                                    <button
-                                        className="action-btn edit-btn"
-                                        onClick={() => handleEdit(employee)}
-                                    >
-                                        Edit
-                                    </button>
-
-                                    <button
-                                        className="action-btn delete-btn"
-                                        onClick={() => handleDelete(employee.id)}
-                                    >
-                                        Delete
-                                    </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                    {sortedEmployees.length > 0 && (
-                    <div className="pagination-container">
-
-                        <button
-                            className="pagination-btn"
-                            onClick={() => setCurrentPage(currentPage - 1)}
-                            disabled={currentPage === 1}
-                        >
-                            Previous
-                        </button>
-
-                        <span className="page-info">
-                            Page {currentPage} of {totalPages}
-                        </span>
-
-                        <button
-                            className="pagination-btn"
-                            onClick={() => setCurrentPage(currentPage + 1)}
-                            disabled={currentPage === totalPages}
-                        >
-                            Next
-                        </button>
-
+                            <div className="form-actions" style={{ marginTop: 12 }}>
+                                <button type="submit" className="btn btn-primary">
+                                    Update Password
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => setShowPasswordModal(false)}
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
                     </div>
-                )}
                 </div>
             )}
-        {showDetails && selectedEmployee && (
-    <div className="modal-overlay">
-        <div className="details-modal">
-
-            <div className="modal-header">
-                <h2>Employee Details</h2>
-
-                <button
-                    className="modal-close-btn"
-                    onClick={() => {
-                        setShowDetails(false);
-                        setSelectedEmployee(null);
-                    }}
-                >
-                    ×
-                </button>
-            </div>
-
-            <div className="employee-details">
-
-                <div className="detail-item">
-                    <span>Employee ID</span>
-                    <strong>{selectedEmployee.id}</strong>
-                </div>
-
-                <div className="detail-item">
-                    <span>First Name</span>
-                    <strong>{selectedEmployee.firstName}</strong>
-                </div>
-
-                <div className="detail-item">
-                    <span>Last Name</span>
-                    <strong>{selectedEmployee.lastName}</strong>
-                </div>
-
-                <div className="detail-item">
-                    <span>Email</span>
-                    <strong>{selectedEmployee.email}</strong>
-                </div>
-
-                <div className="detail-item">
-                    <span>Department</span>
-                    <strong>{selectedEmployee.department}</strong>
-                </div>
-
-                <div className="detail-item">
-                    <span>Position</span>
-                    <strong>{selectedEmployee.position}</strong>
-                </div>
-
-                <div className="detail-item">
-                    <span>Salary</span>
-                    <strong>
-                        {Number(selectedEmployee.salary).toLocaleString("en-US", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2
-                        })}
-                    </strong>
-                </div>
-
-            </div>
-
-            <button
-                className="modal-done-btn"
-                onClick={() => {
-                    setShowDetails(false);
-                    setSelectedEmployee(null);
-                }}
-            >
-                Close
-            </button>
-
-        </div>
-    </div>
-)}
         </div>
     );
 }
