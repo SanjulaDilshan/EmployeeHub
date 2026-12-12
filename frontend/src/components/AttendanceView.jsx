@@ -32,6 +32,9 @@ export default function AttendanceView({ user }) {
     const [editingId, setEditingId] = useState(null);
     const [recordForm, setRecordForm] = useState(INITIAL_RECORD);
 
+    const isTodayAbsent = todayRecord?.status === "ABSENT";
+    const isEditingAbsent = recordForm.status === "ABSENT";
+
     const loadData = async () => {
         try {
             setLoading(true);
@@ -99,8 +102,8 @@ export default function AttendanceView({ user }) {
         const payload = {
             employeeId: Number(recordForm.employeeId),
             attendanceDate: recordForm.attendanceDate,
-            checkInTime: recordForm.checkInTime || null,
-            checkOutTime: recordForm.checkOutTime || null,
+            checkInTime: recordForm.status === "ABSENT" ? null : (recordForm.checkInTime || null),
+            checkOutTime: recordForm.status === "ABSENT" ? null : (recordForm.checkOutTime || null),
             status: recordForm.status,
             notes: recordForm.notes.trim() || null
         };
@@ -207,16 +210,19 @@ export default function AttendanceView({ user }) {
                             onChange={(e) => setCheckNotes(e.target.value)}
                             className="inline-input"
                         />
-                        {!todayRecord && (
+                        {isTodayAbsent ? (
+                            <p className="muted-text" role="status">
+                                You are marked absent today. Check-in and check-out are disabled.
+                            </p>
+                        ) : !todayRecord ? (
                             <button className="btn btn-success" onClick={handleCheckIn}>
                                 Check In
                             </button>
-                        )}
-                        {todayRecord && !todayRecord.checkOutTime && (
+                        ) : !todayRecord.checkOutTime ? (
                             <button className="btn btn-warning" onClick={handleCheckOut}>
                                 Check Out
                             </button>
-                        )}
+                        ) : null}
                     </div>
                 )}
             </div>
@@ -282,7 +288,14 @@ export default function AttendanceView({ user }) {
                             <label>Status *</label>
                             <select
                                 value={recordForm.status}
-                                onChange={(e) => setRecordForm({ ...recordForm, status: e.target.value })}
+                                onChange={(e) => {
+                                    const status = e.target.value;
+                                    setRecordForm({
+                                        ...recordForm,
+                                        status,
+                                        ...(status === "ABSENT" ? { checkInTime: "", checkOutTime: "" } : {})
+                                    });
+                                }}
                             >
                                 <option value="PRESENT">PRESENT</option>
                                 <option value="LATE">LATE</option>
@@ -297,6 +310,7 @@ export default function AttendanceView({ user }) {
                             <input
                                 type="time"
                                 value={recordForm.checkInTime}
+                                disabled={isEditingAbsent}
                                 onChange={(e) => setRecordForm({ ...recordForm, checkInTime: e.target.value })}
                             />
                         </div>
@@ -306,6 +320,7 @@ export default function AttendanceView({ user }) {
                             <input
                                 type="time"
                                 value={recordForm.checkOutTime}
+                                disabled={isEditingAbsent}
                                 onChange={(e) => setRecordForm({ ...recordForm, checkOutTime: e.target.value })}
                             />
                         </div>

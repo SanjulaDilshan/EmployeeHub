@@ -23,39 +23,44 @@
     height: 100vh;
 }
 
-.sidebar-brand,
+.sidebar-brand {
+    margin-bottom: 24px;
+    padding: 10px 8px;
+    background: #ffffff;
+    border-radius: 10px;
+}
+
 .auth-brand {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     margin-bottom: 24px;
 }
 
-.sidebar-brand h1,
-.auth-brand h1 {
-    margin: 0;
-    font-size: 20px;
-    color: #60a5fa;
+.brand-logo {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+}
+
+.sidebar-logo {
+    max-height: 48px;
+}
+
+.auth-logo {
+    max-width: 360px;
+    max-height: 78px;
+    border-radius: 6px;
+    background: #ffffff;
 }
 
 .auth-brand p {
-    margin: 4px 0 0;
+    margin: 0;
     font-size: 13px;
+    text-align: center;
     color: #94a3b8;
-}
-
-.brand-badge {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #2563eb, #7c3aed);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    color: #ffffff;
-    font-size: 16px;
-    flex-shrink: 0;
 }
 
 .sidebar-nav {

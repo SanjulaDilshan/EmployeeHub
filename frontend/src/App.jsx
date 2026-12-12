@@ -136,11 +136,11 @@ function App() {
         <div className="shell">
             <aside className="sidebar">
                 <div className="sidebar-brand">
-                    <div className="brand-badge">EH</div>
-                    <div>
-                        <h1>EmployeeHub</h1>
-                        <span className="muted-text">HR & Workforce Suite</span>
-                    </div>
+                    <img
+                        className="brand-logo sidebar-logo"
+                        src="/employeehub-logo.png"
+                        alt="EmployeeHub"
+                    />
                 </div>
 
                 <nav className="sidebar-nav">

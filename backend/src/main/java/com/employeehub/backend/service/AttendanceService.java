@@ -46,7 +46,13 @@ public class AttendanceService {
         LocalDate today = LocalDate.now();
         attendanceRepository.findByEmployeeIdAndAttendanceDate(employee.getId(), today)
                 .ifPresent(existing -> {
-                    throw new BusinessException("Already checked in for today (" + today + ")");
+                    if (existing.getStatus() == AttendanceStatus.ABSENT) {
+                        throw new BusinessException("You are marked absent for today. Check-in is not allowed.");
+                    }
+                    if (existing.getCheckInTime() != null) {
+                        throw new BusinessException("Already checked in for today (" + today + ")");
+                    }
+                    throw new BusinessException("An attendance record already exists for today. Please contact HR.");
                 });
 
         Attendance attendance = new Attendance();
@@ -67,6 +73,10 @@ public class AttendanceService {
 
         Attendance attendance = attendanceRepository.findByEmployeeIdAndAttendanceDate(employee.getId(), today)
                 .orElseThrow(() -> new BusinessException("No check-in found for today. Please check in first."));
+
+        if (attendance.getStatus() == AttendanceStatus.ABSENT) {
+            throw new BusinessException("You are marked absent for today. Check-out is not allowed.");
+        }
 
         if (attendance.getCheckInTime() == null) {
             throw new BusinessException("Cannot check out without a check-in time.");
@@ -213,6 +223,16 @@ public class AttendanceService {
     }
 
     private void applyAttendanceDetails(Attendance attendance, AttendanceRecordRequest request) {
+        // An absent employee must not have check-in/out times or working hours.
+        if (request.getStatus() == AttendanceStatus.ABSENT) {
+            attendance.setCheckInTime(null);
+            attendance.setCheckOutTime(null);
+            attendance.setWorkingHours(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            attendance.setStatus(AttendanceStatus.ABSENT);
+            attendance.setNotes(trimToNull(request.getNotes()));
+            return;
+        }
+
         LocalTime checkIn = request.getCheckInTime();
         LocalTime checkOut = request.getCheckOutTime();
 

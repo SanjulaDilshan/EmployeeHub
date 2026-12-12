@@ -87,11 +87,12 @@ export default function AuthPage({ onLoginSuccess }) {
         <div className="auth-wrapper">
             <div className="auth-card">
                 <div className="auth-brand">
-                    <div className="brand-badge">EH</div>
-                    <div>
-                        <h1>EmployeeHub</h1>
-                        <p>Workforce, Attendance, Leave & Payroll Platform</p>
-                    </div>
+                    <img
+                        className="brand-logo auth-logo"
+                        src="/employeehub-logo.png"
+                        alt="EmployeeHub"
+                    />
+                    <p>Workforce, Attendance, Leave & Payroll Platform</p>
                 </div>
 
                 <div className="auth-tabs">
