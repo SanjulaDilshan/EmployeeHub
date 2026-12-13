@@ -1,4 +1,4 @@
-package com.employeehub.backend;
+package com.employeehub.backend.service;
 
 import com.employeehub.backend.dto.*;
 import com.employeehub.backend.entity.*;
@@ -6,7 +6,7 @@ import com.employeehub.backend.enums.*;
 import com.employeehub.backend.exception.BusinessException;
 import com.employeehub.backend.repository.*;
 import com.employeehub.backend.security.TokenBlacklistService;
-import com.employeehub.backend.service.*;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

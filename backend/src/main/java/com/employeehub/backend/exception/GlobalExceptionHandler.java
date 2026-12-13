@@ -1,7 +1,7 @@
 package com.employeehub.backend.exception;
 
 import com.employeehub.backend.dto.ApiResponse;
-
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -105,6 +105,16 @@ public class GlobalExceptionHandler {
                 )
         );
     }
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+public ResponseEntity<ApiResponse<Void>> handleMethodArgumentTypeMismatch(
+        MethodArgumentTypeMismatchException ex) {
+
+    String message = "Invalid value for parameter: " + ex.getName();
+
+    return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(new ApiResponse<>(false, message, null));
+}
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneralErrors(
