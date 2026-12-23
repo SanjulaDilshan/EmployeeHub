@@ -192,6 +192,79 @@
     margin: 2px 0;
 }
 
+.auth-link-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -4px;
+}
+
+.auth-link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #60a5fa;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.auth-link-btn:hover:not(:disabled) {
+    color: #93c5fd;
+    text-decoration: underline;
+}
+
+.auth-link-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.forgot-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.forgot-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.forgot-header h3 {
+    margin: 0;
+    color: #f8fafc;
+    font-size: 18px;
+}
+
+.step-indicator {
+    font-size: 12px;
+    font-weight: 600;
+    color: #93c5fd;
+    background-color: rgba(59, 130, 246, 0.16);
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.otp-input {
+    letter-spacing: 6px;
+    font-size: 18px !important;
+    font-weight: 700;
+    text-align: center;
+}
+
+.forgot-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2px;
+}
+
+.forgot-footer {
+    border-top: 1px solid #1f2937;
+    padding-top: 12px;
+    text-align: center;
+}
+
 /* =========================================
    LAYOUT & PANELS
 ========================================= */

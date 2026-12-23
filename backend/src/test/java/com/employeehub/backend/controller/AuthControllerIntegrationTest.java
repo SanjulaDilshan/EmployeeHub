@@ -8,6 +8,7 @@ import com.employeehub.backend.dto.UserResponse;
 import com.employeehub.backend.security.JwtService;
 import com.employeehub.backend.security.TokenBlacklistService;
 import com.employeehub.backend.service.AuthService;
+import com.employeehub.backend.service.PasswordResetService;
 import com.employeehub.backend.service.UserService;
 
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,9 @@ class AuthControllerIntegrationTest {
 
     @MockitoBean
     private TokenBlacklistService tokenBlacklistService;
+
+    @MockitoBean
+    private PasswordResetService passwordResetService;
 
 
     // ==========================================
@@ -419,5 +423,89 @@ class AuthControllerIntegrationTest {
                 any(),
                 any()
         );
+    }
+
+    // ==========================================
+    // 6. FORGOT PASSWORD & OTP RESET TESTS
+    // ==========================================
+
+    @Test
+    void shouldSendForgotPasswordOtpSuccessfully() throws Exception {
+        String request = """
+                {
+                    "email": "john@example.com"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/forgot-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message")
+                        .value("If the account is eligible, a password reset OTP has been sent."));
+
+        verify(passwordResetService).requestOtp("john@example.com");
+    }
+
+    @Test
+    void shouldVerifyResetOtpAndReturnResetToken() throws Exception {
+        when(passwordResetService.verifyOtp("john@example.com", "123456"))
+                .thenReturn("reset-token-abc");
+
+        String request = """
+                {
+                    "email": "john@example.com",
+                    "otp": "123456"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/verify-reset-otp")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message")
+                        .value("OTP verified successfully. You can now reset your password."))
+                .andExpect(jsonPath("$.data").value("reset-token-abc"));
+
+        verify(passwordResetService).verifyOtp("john@example.com", "123456");
+    }
+
+    @Test
+    void shouldRejectInvalidOtpFormatOnVerify() throws Exception {
+        String request = """
+                {
+                    "email": "john@example.com",
+                    "otp": "12ab"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/verify-reset-otp")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(passwordResetService);
+    }
+
+    @Test
+    void shouldResetPasswordUsingResetTokenSuccessfully() throws Exception {
+        String request = """
+                {
+                    "resetToken": "reset-token-abc",
+                    "newPassword": "newpassword123"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/reset-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message")
+                        .value("Password reset successfully. Please log in with your new password."));
+
+        verify(passwordResetService).resetPassword("reset-token-abc", "newpassword123");
     }
 }

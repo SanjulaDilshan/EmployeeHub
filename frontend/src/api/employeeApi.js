@@ -3,8 +3,10 @@ import axios from "axios";
 const TOKEN_KEY = "eh_token";
 const USER_KEY = "eh_user";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:9000/api";
+
 const API = axios.create({
-    baseURL: "http://localhost:8080/api",
+    baseURL: API_BASE_URL,
     headers: {
         "Content-Type": "application/json"
     }
@@ -29,7 +31,14 @@ API.interceptors.response.use(
     (error) => {
         const status = error.response?.status;
         const url = error.config?.url || "";
-        if (status === 401 && !url.includes("/auth/login") && !url.includes("/auth/register")) {
+        if (
+            status === 401 &&
+            !url.includes("/auth/login") &&
+            !url.includes("/auth/register") &&
+            !url.includes("/auth/forgot-password") &&
+            !url.includes("/auth/verify-reset-otp") &&
+            !url.includes("/auth/reset-password")
+        ) {
             if (unauthorizedHandler) {
                 unauthorizedHandler();
             }
@@ -59,7 +68,10 @@ export const storage = {
 };
 
 export const extractErrorMessage = (err, fallback = "Operation failed.") => {
-    const data = err.response?.data;
+    if (!err.response) {
+        return `Cannot reach the backend server (${API_BASE_URL}). Please ensure the backend is running.`;
+    }
+    const data = err.response.data;
     if (!data) return err.message || fallback;
     if (data.data && typeof data.data === "object" && !Array.isArray(data.data)) {
         const details = Object.values(data.data).filter(Boolean);
@@ -75,7 +87,10 @@ export const authApi = {
     register: (payload) => API.post("/auth/register", payload),
     logout: () => API.post("/auth/logout"),
     me: () => API.get("/auth/me"),
-    changePassword: (payload) => API.post("/auth/change-password", payload)
+    changePassword: (payload) => API.post("/auth/change-password", payload),
+    forgotPassword: (payload) => API.post("/auth/forgot-password", payload),
+    verifyResetOtp: (payload) => API.post("/auth/verify-reset-otp", payload),
+    resetPassword: (payload) => API.post("/auth/reset-password", payload)
 };
 
 export const adminApi = {

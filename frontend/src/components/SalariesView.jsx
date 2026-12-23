@@ -516,7 +516,7 @@ export default function SalariesView({ user }) {
                                     </thead>
                                     <tbody>
                                         {records.map((r) => (
-                                            <tr key={r.id}>
+                                            <tr key={r.id} data-cy={`salary-row-${r.id}`}>
                                                 <td>
                                                     <strong>
                                                         {String(r.payMonth).padStart(2, "0")}/{r.payYear}

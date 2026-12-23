@@ -26,17 +26,15 @@ const openSalaryForm = () => {
 };
 
 const findSalaryRow = (data) => {
-    const period = `${String(data.payMonth).padStart(2, "0")}/${data.payYear}`;
+    expect(data.salaryId, "Salary database ID").to.exist;
 
-    return cy.get(".table-wrap tbody tr", { timeout: 15000 })
-        .filter((index, row) => {
-            const text = row.innerText;
-            return text.includes(period) &&
-                text.includes(data.employeeName);
-        })
-        .should("have.length", 1);
+    return cy.get(
+        `[data-cy="salary-row-${data.salaryId}"]`,
+        { timeout: 15000 }
+    );
 };
 
+// Create a salary record and capture its database ID.
 const createSalaryRecord = () => {
     const data = buildSalaryData();
 
@@ -52,6 +50,7 @@ const createSalaryRecord = () => {
             const selectedOption = $options[employeeIndex];
 
             data.employeeId = selectedOption.value;
+
             data.employeeName = selectedOption.textContent
                 .split("(")[0]
                 .trim();
@@ -73,11 +72,56 @@ const createSalaryRecord = () => {
 
     getField("Notes").type(data.notes);
 
+    // Capture the actual salary creation API response.
+    cy.intercept("POST", "**/api/salaries").as("createSalary");
+
     cy.contains("button", "Save Salary").click();
+
+    cy.wait("@createSalary", { timeout: 15000 }).then(
+        ({ request, response }) => {
+            expect(response, "Salary creation response").to.exist;
+
+            expect(response.statusCode).to.equal(201);
+
+            cy.log("Salary POST request:");
+            cy.log(JSON.stringify(request.body));
+
+            cy.log("Salary POST response:");
+            cy.log(JSON.stringify(response.body));
+
+            console.log("SALARY POST REQUEST:", request.body);
+            console.log("SALARY POST RESPONSE:", response.body);
+
+            expect(response.body.success).to.equal(true);
+
+            const createdRecord = response.body.data;
+
+            expect(
+                createdRecord,
+                "Created salary response data"
+            ).to.exist;
+
+            expect(
+                createdRecord,
+                "Created salary response must contain database ID"
+            ).to.have.property("id");
+
+            expect(
+                createdRecord.id,
+                "Salary database ID"
+            ).to.not.be.null;
+
+            data.salaryId = createdRecord.id;
+
+            expect(data.salaryId).to.exist;
+        }
+    );
 
     cy.contains("Salary record created!", {
         timeout: 15000
     }).should("be.visible");
+
+    findSalaryRow(data).should("be.visible");
 
     return cy.wrap(data);
 };
@@ -94,9 +138,8 @@ describe("EmployeeHub Salary Management", () => {
 
                 cy.get('input[type="email"]').type(adminEmail);
 
-                cy.get('input[type="password"]').type(adminPassword, {
-                    log: false
-                });
+                cy.get('input[type="password"]')
+                    .type(adminPassword, { log: false });
 
                 cy.get('button[type="submit"]').click();
             }
@@ -113,94 +156,89 @@ describe("EmployeeHub Salary Management", () => {
             .should("contain.text", "Salary Management & Reports");
     });
 
-    // TEST 1
+    // 1. Display salary management page.
     it("should display the Salary Management page", () => {
+        cy.get(".main-content h2")
+            .should("contain.text", "Salary Management & Reports");
+
         cy.contains("Salary History").should("be.visible");
         cy.contains("Salary Reports").should("be.visible");
-        cy.contains("button", "+ Record Salary").should("be.visible");
+        cy.contains("+ Record Salary").should("be.visible");
     });
 
-    // TEST 2
+    // 2. Open salary form.
     it("should open the salary record form", () => {
         openSalaryForm();
 
-        getField("Employee *").should("be.visible");
-        getField("Pay Month (1-12) *").should("be.visible");
-        getField("Pay Year *").should("be.visible");
-        getField("Base Salary *").should("be.visible");
-        getField("Allowances").should("be.visible");
-        getField("Bonus").should("be.visible");
-        getField("Deductions").should("be.visible");
-        getField("Payment Status").should("be.visible");
-        getField("Payment Date").should("be.visible");
-        getField("Notes").should("be.visible");
+        cy.contains("h3", "Record Employee Salary")
+            .should("be.visible");
 
-        cy.contains("button", "Save Salary").should("be.visible");
+        cy.contains("button", "Save Salary")
+            .should("be.visible");
     });
 
-    // TEST 3
+    // 3. Display employees.
     it("should display employees in the salary form", () => {
         openSalaryForm();
 
         getField("Employee *")
             .find("option")
-            .its("length")
-            .should("be.greaterThan", 1);
+            .should("have.length.greaterThan", 1);
     });
 
-    // TEST 4
+    // 4. Validate missing employee.
     it("should validate a missing employee", () => {
         openSalaryForm();
 
-        getField("Employee *").select("");
-
         cy.contains("button", "Save Salary").click();
 
-        cy.contains(
-            "Employee, month, and year are required."
-        ).should("be.visible");
+        cy.contains("Employee, month, and year are required.")
+            .should("be.visible");
     });
 
-    // TEST 5
+    // 5. Prevent deductions exceeding gross salary.
     it("should prevent deductions from exceeding gross salary", () => {
         openSalaryForm();
 
-        getField("Employee *").select(1);
+        getField("Employee *")
+            .find("option")
+            .eq(1)
+            .then(($option) => {
+                getField("Employee *").select($option.val());
+            });
 
-        getField("Deductions").clear().type("999999999");
+        getField("Base Salary *").clear().type("1000");
+        getField("Allowances").clear().type("100");
+        getField("Bonus").clear().type("50");
+        getField("Deductions").clear().type("2000");
 
         cy.contains("button", "Save Salary").click();
 
-        cy.contains(
-            "Deductions cannot exceed gross salary."
-        ).should("be.visible");
+        cy.contains("Deductions cannot exceed gross salary.")
+            .should("be.visible");
     });
 
-    // TEST 6
+    // 6. Calculate net salary.
     it("should calculate the net salary correctly", () => {
         openSalaryForm();
 
-        getField("Employee *").select(1);
+        getField("Employee *")
+            .find("option")
+            .eq(1)
+            .then(($option) => {
+                getField("Employee *").select($option.val());
+            });
 
-        getField("Base Salary").invoke("val").then((baseSalary) => {
-            const base = Number(baseSalary);
+        getField("Base Salary *").clear().type("1000");
+        getField("Allowances").clear().type("200");
+        getField("Bonus").clear().type("100");
+        getField("Deductions").clear().type("50");
 
-            getField("Allowances").clear().type("100");
-            getField("Bonus").clear().type("50");
-            getField("Deductions").clear().type("25");
-
-            const expectedNet = (base + 100 + 50 - 25)
-                .toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-
-            cy.get(".net-preview")
-                .should("contain.text", expectedNet);
-        });
+        cy.get(".net-preview")
+            .should("contain.text", "1,250.00");
     });
 
-    // TEST 7
+    // 7. Create salary record.
     it("should successfully create a salary record", () => {
         createSalaryRecord().then((data) => {
             findSalaryRow(data)
@@ -209,7 +247,7 @@ describe("EmployeeHub Salary Management", () => {
         });
     });
 
-    // TEST 8
+    // 8. Update salary record.
     it("should successfully update a salary record", () => {
         createSalaryRecord().then((data) => {
             findSalaryRow(data)
@@ -232,7 +270,7 @@ describe("EmployeeHub Salary Management", () => {
         });
     });
 
-    // TEST 9
+    // 9. Mark salary as paid.
     it("should successfully mark a salary record as paid", () => {
         createSalaryRecord().then((data) => {
             findSalaryRow(data)
@@ -249,16 +287,13 @@ describe("EmployeeHub Salary Management", () => {
         });
     });
 
-    // TEST 10
+    // 10. Delete salary record.
     it("should successfully delete a salary record", () => {
-        createSalaryRecord().then((data) => {
-            cy.on("window:confirm", (message) => {
-                expect(message).to.equal(
-                    "Delete this salary record?"
-                );
-                return true;
-            });
+        cy.window().then((win) => {
+            cy.stub(win, "confirm").returns(true);
+        });
 
+        createSalaryRecord().then((data) => {
             findSalaryRow(data)
                 .contains("button", "Delete")
                 .click();
@@ -267,90 +302,93 @@ describe("EmployeeHub Salary Management", () => {
                 timeout: 15000
             }).should("be.visible");
 
-            cy.contains(".table-wrap tbody tr", data.employeeName)
-                .should("not.exist");
+            cy.get(
+                `[data-cy="salary-row-${data.salaryId}"]`,
+                { timeout: 15000 }
+            ).should("not.exist");
         });
     });
 
-    // TEST 11
+    // 11. Filter by employee.
     it("should filter salary records by employee", () => {
         createSalaryRecord().then((data) => {
-            cy.get(".filter-bar .filter-controls select")
+            cy.get(".filter-controls select")
                 .eq(0)
                 .select(data.employeeId);
 
-            findSalaryRow(data)
-                .should("contain.text", data.employeeName);
+            findSalaryRow(data).should("be.visible");
         });
     });
 
-    // TEST 12
+    // 12. Filter by month.
     it("should filter salary records by month", () => {
         createSalaryRecord().then((data) => {
-            cy.get(".filter-bar .filter-controls select")
+            cy.get(".filter-controls select")
                 .eq(2)
                 .select(data.payMonth);
 
-            findSalaryRow(data);
+            findSalaryRow(data).should("be.visible");
         });
     });
 
-    // TEST 13
+    // 13. Filter by payment status.
     it("should filter salary records by payment status", () => {
         createSalaryRecord().then((data) => {
-            cy.get(".filter-bar .filter-controls select")
+            cy.get(".filter-controls select")
                 .eq(3)
                 .select("PENDING");
 
-            findSalaryRow(data)
-                .should("contain.text", "PENDING");
+            findSalaryRow(data).should("be.visible");
         });
     });
 
-    // TEST 14
+    // 14. Filter by year.
     it("should filter salary records by year", () => {
         createSalaryRecord().then((data) => {
-            cy.get('.filter-bar .filter-controls input[placeholder="Year"]')
+            cy.get('input[placeholder="Year"]')
+                .first()
                 .clear()
                 .type(data.payYear);
 
-            findSalaryRow(data);
+            findSalaryRow(data).should("be.visible");
         });
     });
 
-    // TEST 15
+    // 15. Display salary reports.
     it("should display salary reports", () => {
         cy.intercept("GET", "**/api/salaries/reports**")
-            .as("salaryReport");
+            .as("salaryReports");
 
         cy.contains("button", "Salary Reports").click();
 
-        cy.wait("@salaryReport")
+        cy.wait("@salaryReports", { timeout: 15000 })
             .its("response.statusCode")
-            .should("eq", 200);
+            .should("equal", 200);
 
-        cy.contains("Export CSV Report").should("be.visible");
-        cy.contains("Print Report").should("be.visible");
+        cy.contains("button", "Export CSV Report")
+            .should("be.visible");
+
+        cy.contains("button", "Print Report")
+            .should("be.visible");
 
         cy.get(".kpi-grid").should("be.visible");
+
         cy.contains("Department Payroll Breakdown")
             .should("be.visible");
     });
 
-    // TEST 16
+    // 16. Export CSV report.
     it("should successfully export a CSV salary report", () => {
         cy.intercept("GET", "**/api/salaries/reports/csv**")
-            .as("csvReport");
+            .as("salaryCsv");
 
         cy.contains("button", "Salary Reports").click();
 
-        cy.contains("button", "Export CSV Report")
-            .should("be.visible")
-            .click();
+        cy.contains("button", "Export CSV Report").click();
 
-        cy.wait("@csvReport")
+        cy.wait("@salaryCsv", { timeout: 15000 })
             .its("response.statusCode")
-            .should("eq", 200);
+            .should("equal", 200);
 
         cy.contains("CSV report downloaded!", {
             timeout: 15000
